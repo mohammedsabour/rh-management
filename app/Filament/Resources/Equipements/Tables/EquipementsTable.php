@@ -6,6 +6,7 @@ use App\Models\Affectation;
 use App\Models\Departement;
 use App\Models\Emplacement;
 use App\Models\Equipement;
+use App\Models\Reforme;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -17,6 +18,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -139,7 +141,7 @@ class EquipementsTable
                 ActionGroup::make([
                     self::actionAffecter(),
                     self::actionRestituer(),
-
+                    self::actionReformer(),
                     Action::make('etiquette')
                         ->label('Étiquette')
                         ->icon(Heroicon::OutlinedQrCode)
@@ -295,6 +297,102 @@ class EquipementsTable
                 });
  
                 Notification::make()->success()->title('Équipement restitué')->send();
+            });
+    }
+
+    public static function actionsStatut(): array
+    {
+        return [
+            self::actionReformer(),
+            self::transition('perdu', 'Déclarer perdu', Heroicon::OutlinedQuestionMarkCircle, 'danger', ['en_stock', 'affecte', 'en_maintenance'], 'perdu'),
+        ];
+    }
+
+    /**
+     * « Réformer » ne change PAS le statut directement : l'équipement (état « Hors service ») est soumis, avec le
+     * document d'un expert, à un dossier de réforme en cours ; seul le président de la commission le passe à « Réformé ».
+     */
+    public static function actionReformer(): Action
+    {
+        return Action::make('reformer')
+            ->label('Réformer')
+            ->icon(Heroicon::OutlinedArchiveBoxXMark)
+            ->color('danger')
+            ->visible(fn (Equipement $record) => Reforme::equipementsEligibles()->whereKey($record->id)->exists())
+            ->modalHeading(fn (Equipement $record) => 'Réformer « ' . $record->designation . ' »')
+            ->modalDescription("L'équipement est ajouté à un dossier de réforme en cours, avec le document de justification d'un expert. Son statut ne change pas maintenant : le président de la commission du dossier décidera de la réforme.")
+            ->modalSubmitActionLabel('Soumettre à la commission')
+            ->schema([
+                TextInput::make('expertise_expert')
+                    ->label("Nom de l'expert ou du bureau d'expertise")
+                    ->required()->maxLength(255),
+
+                DatePicker::make('expertise_date')
+                    ->label("Date de l'expertise")
+                    ->required()->native(false)->displayFormat('d/m/Y')->maxDate(now()),
+
+                FileUpload::make('expertise_document')
+                    ->label("Document d'expertise (PDF)")
+                    ->disk('local')
+                    ->directory('reformes/expertises')
+                    ->visibility('private')
+                    ->acceptedFileTypes(['application/pdf'])
+                    ->maxSize(8192)
+                    ->required(),
+
+                Select::make('reforme_id')
+                    ->label('Dossier de réforme (décision et commission)')
+                    ->options(fn () => Reforme::where('statut', 'en_cours')->orderByDesc('id')->get()
+                        ->mapWithKeys(fn (Reforme $r) => [$r->id => $r->nom . ' — décision ' . $r->decision_numero])
+                        ->all())
+                    ->helperText("Aucun dossier ? Créez-le d'abord dans Inventaire > Réformes (décision + commission).")
+                    ->required(),
+            ])
+            ->action(function (Equipement $record, array $data) {
+                $reforme = Reforme::where('statut', 'en_cours')->find($data['reforme_id']);
+
+                if (! $reforme || ! Reforme::equipementsEligibles()->whereKey($record->id)->exists()) {
+                    Notification::make()->danger()->title('Cet équipement ne peut pas être soumis à ce dossier.')->send();
+
+                    return;
+                }
+
+                $reforme->lignes()->create([
+                    'equipement_id' => $record->id,
+                    'expertise_document' => $data['expertise_document'],
+                    'expertise_expert' => $data['expertise_expert'],
+                    'expertise_date' => $data['expertise_date'],
+                ]);
+
+                Notification::make()->success()
+                    ->title('Équipement soumis à la commission')
+                    ->body('Le statut ne change pas : le président de la commission décidera de la réforme.')
+                    ->send();
+            });
+    }
+
+    private static function transition(string $nom, string $label, $icone, string $couleur, array $depuis, string $vers): Action
+    {
+        return Action::make($nom)
+            ->label($label)
+            ->icon($icone)
+            ->color($couleur)
+            ->visible(fn (Equipement $record) => in_array($record->statut, $depuis, true))
+            ->requiresConfirmation()
+            ->modalHeading(fn (Equipement $record) => $label . ' : « ' . $record->designation . ' »')
+            ->action(function (Equipement $record) use ($vers) {
+                DB::transaction(function () use ($record, $vers) {
+                    // Un bien qui quitte l'état « affecté » ferme son affectation en cours
+                    if ($record->statut === 'affecte') {
+                        Affectation::where('equipement_id', $record->id)
+                            ->whereNull('date_fin')
+                            ->update(['date_fin' => now()->toDateString()]);
+                    }
+
+                    $record->update(['statut' => $vers]);
+                });
+
+                Notification::make()->success()->title('Statut mis à jour : ' . Equipement::STATUTS[$vers])->send();
             });
     }
 }
