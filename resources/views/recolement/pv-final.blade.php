@@ -17,7 +17,10 @@
     </style>
 </head>
 <body>
+    @include('recolement._entete')
+
     @php
+        // XBRiyaz n'a pas ces symboles : on force DejaVu Sans pour les cases à cocher
         $case = fn (bool $v) => '<span style="font-family: dejavusans; font-size: 15pt;">' . ($v ? '&#9745;' : '&#9744;') . '</span>';
         $res = $inventaire->resultat_rapprochement;
         $lignesBilan = [
@@ -31,7 +34,6 @@
     @endphp
 
     <h1>المحضر النهائي الموحد للجرد ومطابقة نتائج اللجنتين</h1>
-    <h2>{{ $chambre }}</h2>
 
     <p>
         في يوم {{ $dateReunion }}، وعلى الساعة {{ $heure }}، اجتمع أعضاء اللجنتين (أ) و(ب)، المعينتين
@@ -53,8 +55,7 @@
     <table>
         <thead>
             <tr>
-                <th style="width:6%">رقم</th>
-                <th style="width:9%">رقم الجرد</th>
+                <th style="width:7%">رقم</th>
                 <th>تسمية الممتلك</th>
                 <th>نتيجة اللجنة (أ)</th>
                 <th>نتيجة اللجنة (ب)</th>
@@ -65,7 +66,6 @@
             @foreach ($rows as $r)
                 <tr>
                     <td>{{ $r['n'] }}</td>
-                    <td>{{ $r['inventaire'] }}</td>
                     <td class="r">{{ $r['designation'] }}</td>
                     <td class="r">{{ $r['a'] }}</td>
                     <td class="r">{{ $r['b'] }}</td>

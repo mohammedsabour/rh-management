@@ -21,6 +21,14 @@ class PvRecolementPdf
 
     public static function rendre(string $vue, array $data, string $fichier, string $titre, ?string $filigrane = null)
     {
+        $data += [
+            'numero' => request()->query('numero'),
+            'annee' => now()->year,
+            'reference' => config('recolement.reference'),
+            'entete' => public_path('images/attestation/entete.jpeg'),
+            'pied' => public_path('images/attestation/pied.jpeg'),
+        ];
+        
         $html = view($vue, $data)->render();
 
         $dossier = storage_path('app/mpdf');
@@ -32,10 +40,10 @@ class PvRecolementPdf
             'mode' => 'utf-8',
             'format' => 'A4',
             'orientation' => 'P',
-            'margin_top' => 12,
-            'margin_left' => 15,
-            'margin_right' => 15,
-            'margin_bottom' => 15,
+            'margin_top' => 8,
+            'margin_left' => 12,
+            'margin_right' => 12,
+            'margin_bottom' => 10,
             'default_font' => 'dejavusans',
             'tempDir' => $dossier,
         ]);

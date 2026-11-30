@@ -6,7 +6,7 @@
     <style>
         body { font-family: xbriyaz, dejavusans, sans-serif; font-size: 15pt; color: #000; direction: rtl; }
         .entete { width: 170mm; }
-        .corps { padding: 0 5mm; }   /* le texte garde ses marges de 2 cm ; seuls les traits vont à 1,5 cm */
+        .corps { padding: 0 5mm; }
         table.ref { width: 100%; border-collapse: collapse; margin-top: 4mm; font-size: 13pt; }
         table.ref td { padding: 0; }
         h1 { text-align: center; font-size: 26pt; margin: 22mm 0 16mm; font-weight: bold; }
@@ -19,14 +19,12 @@
 </head>
 <body>
     <htmlpagefooter name="pied">
-        {{-- Trait au-dessus du pied de page (dessiné dans le modèle Word, absent de l'image) --}}
         <div style="border-top: 0.35mm solid #000; padding-top: 1mm; text-align: center;">
             <img src="{{ $pied }}" style="width: 170mm;">
         </div>
     </htmlpagefooter>
     <sethtmlpagefooter name="pied" value="on" />
 
-    {{-- Trait sous l'en-tête (dessiné dans le modèle Word, absent de l'image) --}}
     <div style="border-bottom: 0.35mm solid #000; padding-bottom: 1mm; text-align: center;">
         <img class="entete" src="{{ $entete }}">
     </div>
