@@ -7,6 +7,7 @@ use App\Http\Controllers\InventaireComptableController;
 use App\Http\Controllers\EmployeesAttestationController;
 use App\Http\Controllers\PvCommissionController;
 use App\Http\Controllers\PvFinalController;
+use App\Http\Controllers\PvReformeController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -20,7 +21,9 @@ Route::middleware('auth')->get('/inventaire/inventaire-comptable', InventaireCom
     ->name('inventaire.comptable');
 Route::middleware('auth')->get('/Employe/{user}/attestation', EmployeesAttestationController::class)
     ->name('employee.attestation.download');
-Route::get('/recolement/commissions/{commission}/pv', PvCommissionController::class)
+Route::middleware('auth')->get('/recolement/commissions/{commission}/pv', PvCommissionController::class)
     ->name('recolement.pv-commission');
-Route::get('/recolement/{inventaire}/pv-final', PvFinalController::class)
+Route::middleware('auth')->get('/recolement/{inventaire}/pv-final', PvFinalController::class)
     ->name('recolement.pv-final');
+Route::middleware('auth')->get('/reformes/{reforme}/pv', PvReformeController::class)
+    ->name('reformes.pv');
