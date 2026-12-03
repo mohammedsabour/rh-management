@@ -13,7 +13,6 @@ class AffectationsRelationManager extends RelationManager
 
     protected static ?string $title = 'Historique des affectations';
 
-    // Lecture seule : les affectations se créent via les actions Affecter / Restituer
     public function isReadOnly(): bool
     {
         return true;

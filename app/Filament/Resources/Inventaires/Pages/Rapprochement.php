@@ -25,8 +25,7 @@ use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
 /**
- * Rapprochement A / B : comparaison en lecture seule, puis décision GLOBALE à la clôture
- * (admin ou créateur du récolement). Le visa du directeur se fait sur le PV papier.
+ * Rapprochement A / B.
  */
 class Rapprochement extends Page implements HasTable
 {

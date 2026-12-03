@@ -20,11 +20,9 @@ class AbsencesPerEmployeeChart extends ChartWidget
 
     protected function getData(): array
     {
-        // Les 12 derniers mois, du plus ancien au mois courant
         $mois = collect(range(11, 0))
             ->map(fn (int $moisPasses) => Carbon::now()->subMonths($moisPasses)->startOfMonth());
 
-        // Nombre d'absences par mois ("2026-10" => 7)
         $absencesParMois = Absence::query()
             ->where('date_absence', '>=', $mois->first()->toDateString())
             ->get(['id', 'date_absence'])
@@ -41,7 +39,6 @@ class AbsencesPerEmployeeChart extends ChartWidget
         foreach ($mois as $debut) {
             $fin = $debut->copy()->endOfMonth();
 
-            // Effectif du mois : employés actifs déjà embauchés à la fin de ce mois
             $effectif = $employes
                 ->filter(fn (User $employe) => $employe->date_embauche === null || $employe->date_embauche->lte($fin))
                 ->count();

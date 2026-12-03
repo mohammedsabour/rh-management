@@ -14,8 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Détail des comptages des deux commissions : réservé à l'admin et au créateur du récolement.
- * Les autres utilisateurs (même avec le droit Inventaire) n'y ont jamais accès.
+ * Détail des comptages des deux commissions (admin / créateur).
  */
 class LignesRelationManager extends RelationManager
 {

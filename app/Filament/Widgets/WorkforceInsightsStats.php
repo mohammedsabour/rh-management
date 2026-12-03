@@ -27,7 +27,7 @@ class WorkforceInsightsStats extends BaseWidget
         $totalEmployes = $this->employes()->count();
         $totalInactifs = $this->employes()->where('is_active', 'false')->count();
                
-        // Ancienneté moyenne (en années) des employés actifs ayant une date d'entrée
+        // Ancienneté moyenne
         $ancienneteMoyenne = $this->employes()
             ->where('is_active', 'true')
             ->whereNotNull('date_embauche')
@@ -35,12 +35,11 @@ class WorkforceInsightsStats extends BaseWidget
             ->avg(fn (User $employe) => $employe->date_embauche->diffInMonths(now()) / 12);
         $ancienneteMoyenne = $ancienneteMoyenne !== null ? round($ancienneteMoyenne, 1) : 0;
 
-        // Taux de départ : employés inactifs / tous les employés
+        // Taux de départ
         $tauxDepart = $totalEmployes > 0
             ? round(($totalInactifs / $totalEmployes) * 100, 1)
             : 0;
 
-        // Contrats à durée déterminée (CDD + CTA) parmi les actifs
         $parContrat = $this->employes()
             ->where('is_active', 'true')
             ->selectRaw('type_contrat, count(*) as total')
@@ -49,9 +48,6 @@ class WorkforceInsightsStats extends BaseWidget
         
         $cdd = (int) ($parContrat['CDD'] ?? 0);
         $cta = (int) ($parContrat['CTA'] ?? 0);
-        $tauxDeterminee = $totalActifs > 0
-            ? round((($cdd + $cta) / $totalActifs) * 100, 1)
-            : 0;
 
         $demandes = DemandeConge::whereHas('employe', function ($query) {
                 $query->where('is_active', true);

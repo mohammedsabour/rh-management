@@ -54,7 +54,6 @@ class AbsencesByTypeChart extends ChartWidget
                     'backgroundColor' => '#f59e0b',
                 ],
             ],
-            // Les absences sans type sont regroupées sous "Non précisé"
             'labels' => $parType->keys()
                 ->map(fn ($type) => filled($type) ? ucfirst((string) $type) : 'Non précisé')
                 ->all(),

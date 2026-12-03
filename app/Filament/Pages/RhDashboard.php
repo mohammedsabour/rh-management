@@ -33,7 +33,6 @@ class RhDashboard extends BaseDashboard
     public function getWidgets(): array
     {
         return [
-            // Add your widgets here
             WorkforceInsightsStats::class,
             EmployeesByDepartmentChart::class,
             AbsencesPerEmployeeChart::class,

@@ -185,7 +185,6 @@ class UserInfolist
         return TextEntry::make($name)->label($label)->placeholder('—');
     }
  
-    // Affiche seulement les 4 derniers caractères (NIN, CNAS, RIB) ; la valeur complète est dans le formulaire de modification
     private static function masked(string $name, string $label): TextEntry
     {
         return self::text($name, $label)->formatStateUsing(
@@ -194,7 +193,7 @@ class UserInfolist
                 : null
         );
     }
- 
+
     private static function badge(string $name, string $label, array $labels): TextEntry
     {
         return self::text($name, $label)
@@ -208,10 +207,6 @@ class UserInfolist
             });
     }
  
-    /**
-     * Liste des fichiers d'un type de pièce, avec un lien d'ouverture temporaire
-     * (les documents sont sur un disque privé).
-     */
     private static function documents(string $type): RepeatableEntry
     {
         return RepeatableEntry::make("documents_{$type}")

@@ -21,7 +21,7 @@ class EmployeWorkforceInsightsStats extends BaseWidget
         /** @var User $emp */
         $emp = Auth::user();
 
-        // Absences du mois en cours (une ligne = un jour d'absence)
+        // Absences du mois en cours
         $absencesMois = Absence::where('employe_id', $emp->id)
             ->whereBetween('date_absence', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
             ->count();
@@ -38,14 +38,12 @@ class EmployeWorkforceInsightsStats extends BaseWidget
         $enAttente = (int) ($demandes['en_attente'] ?? 0);
         $approuvees = (int) ($demandes['approuve'] ?? 0);
 
-        // Jours de congé réellement pris cette année (demandes approuvées déjà commencées)
         $joursPris = (int) DemandeConge::where('employe_id', $emp->id)
             ->where('statut', 'approuve')
             ->whereYear('date_debut', now()->year)
             ->where('date_debut', '<=', now()->toDateString())
             ->sum('nombre_jours');
 
-        // Prochain congé approuvé
         $prochain = DemandeConge::where('employe_id', $emp->id)
             ->where('statut', 'approuve')
             ->whereDate('date_fin', '>=', today())

@@ -21,8 +21,7 @@ use RuntimeException;
 use UnitEnum;
 
 /**
- * Écran du PRÉSIDENT d'une commission de réforme : il décide, équipement par équipement, de la réforme.
- * Accès par appartenance (président), pas par permission Shield : pas de trait HasPageShield.
+ * Écran du PRÉSIDENT d'une commission de réforme
  */
 class MesReformes extends Page implements HasTable
 {

@@ -74,7 +74,6 @@ class InventaireForm
 
     private static function commission(string $lettre, string $cle): Section
     {
-        // Ni le créateur du récolement, ni un admin ne peuvent siéger dans une commission
         $utilisateurs = fn () => User::where('is_active', true)
             ->where('id', '!=', Auth::id())
             ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))

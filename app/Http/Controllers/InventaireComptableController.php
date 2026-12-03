@@ -18,13 +18,11 @@ class InventaireComptableController extends Controller
             ->orderBy('id')
             ->get();
 
-        // Regroupement par exercice (année d'acquisition) ; les biens sans date sont à la fin
         $exercices = $equipements
             ->groupBy(fn (Equipement $e) => $e->date_acquisition?->year ?? 0)
             ->sortKeysUsing(fn ($a, $b) => ($a ?: PHP_INT_MAX) <=> ($b ?: PHP_INT_MAX))
             ->map(function ($groupe, $annee) {
                 $lignes = $groupe->map(fn (Equipement $e) => [
-                    // Code article : n° d'inventaire (obligatoire)
                     'code' => $e->numero_inventaire,
                     'compte' => $e->categorie?->numero_compte ?? '—',
                     'designation' => $e->designation,
@@ -52,7 +50,7 @@ class InventaireComptableController extends Controller
         return $pdf->stream('inventaire-comptable-' . now()->format('Y-m-d') . '.pdf');
     }
 
-    // Lieu d'affectation ; pour un bien sorti du patrimoine on affiche son statut (ex. « Réformé »)
+    // Lieu d'affectation
     private function lieu(Equipement $e): string
     {
         if (in_array($e->statut, ['reforme', 'perdu'], true)) {
