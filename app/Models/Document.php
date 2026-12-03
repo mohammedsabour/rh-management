@@ -11,7 +11,6 @@ class Document extends Model
 {
     use HasFactory;
 
-    // Disque privé : photos et pièces du dossier ne sont jamais accessibles par une URL publique
     public const DISK = 'local';
 
     // Dossier tmp
@@ -39,31 +38,27 @@ class Document extends Model
 
             $disk = Storage::disk(self::DISK);
 
-            // Fichier remplacé : l'ancien est supprimé pour ne pas laisser d'orphelin
             $ancien = $document->getOriginal('file_path');
             if ($document->exists && $ancien && $ancien !== $document->file_path && $disk->exists($ancien)) {
                 $disk->delete($ancien);
             }
 
-            // Range le fichier : employes/{id}/{type}.ext
             $final = $document->cheminFinal();
             if ($final !== $document->file_path && $disk->exists($document->file_path)) {
                 $disk->move($document->file_path, $final);
                 $document->file_path = $final;
             }
 
-            // Nom, extension et taille renseignés automatiquement
             $document->file_extension = pathinfo($document->file_path, PATHINFO_EXTENSION);
             $document->file_size = $disk->exists($document->file_path) ? $disk->size($document->file_path) : null;
             $document->file_name ??= basename($document->file_path);
         });
     }
 
-    /** Chemin définitif : employes/{id}/<type>.<ext> (« -2 », « -3 »… si le même type existe déjà). */
     public function cheminFinal(): string
     {
         $dossier = 'employes/' . $this->employe_id;
-        $base = Str::slug(self::TYPES[$this->type] ?? $this->type);   // « certificat-de-residence »
+        $base = Str::slug(self::TYPES[$this->type] ?? $this->type);
         $extension = pathinfo($this->file_path, PATHINFO_EXTENSION);
         $disk = Storage::disk(self::DISK);
 

@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Gate;
 
 class InventaireParEmplacementController extends Controller
 {
-    // GET /inventaire/par-emplacement[?emplacement=ID]  →  PDF paysage groupé par emplacement
    public function __invoke(Request $request)
     {
         Gate::authorize('viewAny', Equipement::class);
@@ -18,7 +17,6 @@ class InventaireParEmplacementController extends Controller
         $requete = Equipement::with(['categorie', 'emplacement.parent.parent']);
         $filtre = null;
  
-        // Un emplacement choisi = lui + tous ses sous-emplacements (ex. un bâtiment entier)
         if ($request->filled('emplacement')) {
             $filtre = Emplacement::findOrFail((int) $request->query('emplacement'));
             $requete->whereIn('emplacement_id', $filtre->idsAvecDescendants());

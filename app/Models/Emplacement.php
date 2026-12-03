@@ -41,7 +41,6 @@ class Emplacement extends Model
         return $this->hasMany(Equipement::class);
     }
 
-    // "Bâtiment A › 1er étage › Bureau 12"
     public function getCheminCompletAttribute(): string
     {
         $noms = [$this->nom];
@@ -54,7 +53,6 @@ class Emplacement extends Model
         return implode(' › ', $noms);
     }
 
-    // Id de cet emplacement + tous ses descendants (pour limiter un récolement à un bâtiment, par ex.)
     public function idsAvecDescendants(): array
     {
         $ids = [$this->id];

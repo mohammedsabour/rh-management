@@ -5,13 +5,6 @@ namespace App\Policies;
 use App\Models\User;
 use Illuminate\Foundation\Auth\User as AuthUser;
 
-/**
- * Policy générée par Shield, avec une protection supplémentaire :
- * seul un administrateur peut modifier ou supprimer un compte administrateur,
- * et personne ne supprime son propre compte.
- *
- * Gardez ce fichier : relancez shield:generate avec --ignore-existing-policies pour ne pas l'écraser.
- */
 class UserPolicy
 {
     public function viewAny(AuthUser $authUser): bool

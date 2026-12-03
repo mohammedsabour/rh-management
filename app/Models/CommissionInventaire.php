@@ -10,8 +10,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Commission de récolement (A ou B) : un président + deux membres, tous employés de l'application.
- * Le comptage se fait « à l'aveugle » : la commission ne voit jamais ce qui est attendu ni le travail de l'autre.
+ * Commission de récolement (A ou B)
  */
 class CommissionInventaire extends Model
 {

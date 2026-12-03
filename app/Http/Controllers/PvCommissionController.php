@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * « محضر الجرد المادي الأولي – اللجنة (أ / ب) »
- * GET /recolement/commissions/{commission}/pv
- *
- * Accès : membre de la commission (une fois le comptage terminé), admin, ou rapprocheur (une fois les deux terminées).
  */
 class PvCommissionController extends Controller
 {
