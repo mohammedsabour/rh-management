@@ -9,8 +9,6 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * « المحضر النهائي الموحد للجرد ومطابقة نتائج اللجنتين »
- * GET /recolement/{inventaire}/pv-final   (admin ou créateur du récolement).
- * Récolement clôturé : PV officiel. En phase de rapprochement : aperçu avec filigrane « brouillon ».
  */
 class PvFinalController extends Controller
 {

@@ -10,10 +10,7 @@ use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 
 /**
- * Attestation de travail (en arabe, selon le modèle de la Chambre).
- * mPDF est utilisé à la place de dompdf : dompdf ne sait ni relier les lettres arabes ni écrire de droite à gauche.
- *
- * GET /employees/{user}/attestation[?numero=02]
+ * Attestation de travail.
  */
 class EmployeesAttestationController extends Controller
 {
@@ -21,7 +18,6 @@ class EmployeesAttestationController extends Controller
     {
         Gate::authorize('view', $user);
 
-        // Employé parti : la date de fin est obligatoire (action « Mettre fin au contrat » du dossier)
         abort_if(! $user->is_active && ! $user->date_fin, 422, "Renseignez d'abord la fin de contrat de cet employé.");
 
         $html = view('employees.attestation', [
@@ -30,7 +26,7 @@ class EmployeesAttestationController extends Controller
             'nomComplet' => trim(($user->nom_ar ?: $user->nom) . ' ' . ($user->prenom_ar ?: $user->prenom)),
             'commune' => Algerie::communeAr($user->wilaya_naissance, $user->commune_naissance) ?? $user->commune_naissance,
             'wilaya' => Algerie::wilayaAr($user->wilaya_naissance) ?? $user->wilaya_naissance,
-            'numero' => $request->query('numero'),   // numéro d'ordre saisi par la RH
+            'numero' => $request->query('numero'),
             'annee' => now()->year,
             'date' => now()->format('d/m/Y'),
             'entete' => public_path('images/attestation/entete.jpeg'),

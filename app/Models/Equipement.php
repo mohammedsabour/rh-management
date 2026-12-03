@@ -52,8 +52,6 @@ class Equipement extends Model
 
     protected static function booted(): void
     {
-        // Le code-barres a besoin de l'id : on le génère juste après l'insertion.
-        // Format : CAT-ANNEE-000123 (ex. INF-2026-000123)
         static::created(function (self $equipement) {
             $prefixe = $equipement->categorie->code;
             $equipement->code_barre = sprintf('%s-%d-%06d', $prefixe, now()->year, $equipement->id);

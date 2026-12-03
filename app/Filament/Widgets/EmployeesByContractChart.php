@@ -28,7 +28,6 @@ class EmployeesByContractChart extends ChartWidget
         $data = array_map(fn (string $type) => (int) ($parContrat[$type] ?? 0), $labels);
         $colors = ['#10b981', '#f59e0b', '#3b82f6'];
 
-        // Employés dont le type de contrat n'est pas renseigné
         $nonPrecise = (int) ($parContrat[''] ?? 0);
         if ($nonPrecise > 0) {
             $labels[] = 'Non précisé';

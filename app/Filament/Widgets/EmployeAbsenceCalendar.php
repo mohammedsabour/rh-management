@@ -11,8 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
- * Calendrier (mois / semaine) des absences et congés approuvés de l'employé connecté.
- * Sans dépendance externe : Livewire + une vue Blade.
+ * Calendrier
  */
 class EmployeAbsenceCalendar extends Widget
 {
@@ -24,9 +23,9 @@ class EmployeAbsenceCalendar extends Widget
 
     protected string $view = 'filament.widgets.employe-absence-calendar';
 
-    public string $vue = 'mois';      // mois | semaine
+    public string $vue = 'mois';
 
-    public string $date = '';         // jour de référence (Y-m-d)
+    public string $date = '';
 
     private const COULEURS = [
         'non_justifiee' => ['label' => 'Non justifiée', 'couleur' => '#dc2626'],
@@ -65,7 +64,6 @@ class EmployeAbsenceCalendar extends Widget
         return Carbon::parse($this->date ?: today());
     }
 
-    /** Catégorie d'affichage d'une absence d'après son type (texte libre en base). */
     private function categorie(?string $type): string
     {
         $t = Str::of((string) $type)->ascii()->lower();
@@ -74,7 +72,7 @@ class EmployeAbsenceCalendar extends Widget
             $t->contains('maladie') => 'maladie',
             $t->contains('conge') => 'conge',
             $t->contains('personnel') => 'personnel',
-            default => 'non_justifiee',   // type vide ou autre : traité comme non justifiée
+            default => 'non_justifiee',
         };
     }
 
@@ -87,7 +85,7 @@ class EmployeAbsenceCalendar extends Widget
         $fin = $semaine ? $ref->copy()->endOfWeek(Carbon::SUNDAY) : $ref->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
 
         $employeId = Auth::id();
-        $evenements = [];   // 'Y-m-d' => [ ['label', 'couleur'], ... ]
+        $evenements = [];
 
         // Absences
         Absence::where('employe_id', $employeId)
@@ -98,7 +96,6 @@ class EmployeAbsenceCalendar extends Widget
                 $evenements[Carbon::parse($a->date_absence)->toDateString()][] = $cat;
             });
 
-        // Congés approuvés (jours ouvrés seulement : vendredi et samedi exclus)
         DemandeConge::where('employe_id', $employeId)
             ->where('statut', 'approuve')
             ->whereDate('date_debut', '<=', $fin)

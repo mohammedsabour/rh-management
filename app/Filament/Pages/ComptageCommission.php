@@ -18,10 +18,7 @@ use Livewire\Attributes\Url;
 use RuntimeException;
 
 /**
- * Écran de comptage « à l'aveugle » d'une commission.
- * Aucune information sur ce qui est attendu : ni emplacement enregistré, ni reste à compter, ni comparaison.
- * Seul chiffre affiché : le nombre de biens enregistrés par cette commission.
- * Accès réservé aux membres de la commission (l'admin consulte les comptages depuis le récolement).
+ * Écran de comptage
  */
 class ComptageCommission extends Page
 {
@@ -36,18 +33,16 @@ class ComptageCommission extends Page
 
     public string $code = '';
 
-    public ?int $emplacementId = null;   // « Je suis dans » : obligatoire
+    public ?int $emplacementId = null;
 
-    public ?string $etat = null;         // état constaté : obligatoire
+    public ?string $etat = null;
 
     public array $historique = [];
 
-    /** Recharge la commission à chaque requête et vérifie l'appartenance (jamais d'objet stocké côté client). */
     public function commission(): CommissionInventaire
     {
         $commission = CommissionInventaire::with(['inventaire', 'membres'])->findOrFail($this->commissionId);
 
-        // Seul le président de la commission effectue le comptage
         abort_unless($commission->estPresident((int) Auth::id()), 403);
 
         return $commission;

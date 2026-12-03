@@ -15,8 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Fin de service d'un employé : date de fin + motif + pièce justificative obligatoire,
- * puis le compte passe en inactif (is_active = false).
+ * Fin de service d'un employé.
  */
 class MettreFinContratAction
 {
@@ -62,7 +61,6 @@ class MettreFinContratAction
                     ->hidden(fn (Get $get) => blank($get('motif_depart'))),
             ])
             ->action(function (User $record, array $data) {
-                // Tout ou rien : pas de compte désactivé sans sa pièce justificative
                 DB::transaction(function () use ($record, $data) {
                     $record->documents()->create([
                         'type' => $data['motif_depart'] === 'retraite' ? 'justificatif_retraite' : 'acceptation_demission',

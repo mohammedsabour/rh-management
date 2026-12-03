@@ -308,10 +308,6 @@ class EquipementsTable
         ];
     }
 
-    /**
-     * « Réformer » ne change PAS le statut directement : l'équipement (état « Hors service ») est soumis, avec le
-     * document d'un expert, à un dossier de réforme en cours ; seul le président de la commission le passe à « Réformé ».
-     */
     public static function actionReformer(): Action
     {
         return Action::make('reformer')

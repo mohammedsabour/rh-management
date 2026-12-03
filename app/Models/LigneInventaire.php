@@ -6,9 +6,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * Ce qu'UNE commission a constaté (ou n'a pas retrouvé) pour UN équipement.
- */
 class LigneInventaire extends Model
 {
     protected $table = 'ligne_inventaires';

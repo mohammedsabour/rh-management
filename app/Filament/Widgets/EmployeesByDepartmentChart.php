@@ -19,7 +19,7 @@ class EmployeesByDepartmentChart extends ChartWidget
 
     protected function getData(): array
     {
-        // Employés actifs seulement ; retirez le where pour compter tout le monde
+        // Employés
         $departements = Departement::query()
             ->withCount(['users' => fn ($query) => $query->where('is_active', 'true')])
             ->orderBy('nom')
@@ -41,7 +41,7 @@ class EmployeesByDepartmentChart extends ChartWidget
     {
         return [
             'plugins' => ['legend' => ['display' => false]],
-            'scales' => ['y' => ['ticks' => ['precision' => 0]]], // nombres entiers uniquement
+            'scales' => ['y' => ['ticks' => ['precision' => 0]]],
         ];
     }
 }

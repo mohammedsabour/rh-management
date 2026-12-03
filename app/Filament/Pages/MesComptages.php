@@ -11,8 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 /**
- * Point d'entrée d'un membre de commission : il ne voit que SES commissions.
- * Accès par appartenance à une commission
+ * Point d'entrée d'un membre de commission
  */
 class MesComptages extends Page
 {
@@ -35,7 +34,6 @@ class MesComptages extends Page
         return Auth::check() && self::requete((int) Auth::id())->exists();
     }
 
-    /** Seuls les présidents voient leurs commissions ici. */
     private static function requete(int $userId)
     {
         return CommissionInventaire::whereHas('membres', fn ($q) => $q->where('user_id', $userId)->where('role', 'president'));

@@ -9,11 +9,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Récolement parent : périmètre + deux commissions indépendantes (A et B) + rapprochement par la direction.
- *
- *   comptage       → les deux commissions comptent à l'aveugle
- *   rapprochement  → les deux ont terminé ; la direction compare et tranche
- *   cloture        → résultat final appliqué, PV final établi
+ * Récolement parent
  */
 class Inventaire extends Model
 {
@@ -97,7 +93,6 @@ class Inventaire extends Model
         return $this->statut === 'cloture';
     }
 
-    /** L'utilisateur siège-t-il dans l'une des deux commissions ? (il ne doit alors rien voir du travail de l'autre) */
     public function aPourMembre(int $userId): bool
     {
         return CommissionMembre::where('user_id', $userId)
@@ -105,8 +100,6 @@ class Inventaire extends Model
             ->exists();
     }
 
-    // Équipements attendus : ceux du périmètre (emplacement + sous-emplacements), ou tous si pas de périmètre.
-    // Les biens réformés ou perdus sont exclus du contrôle.
     public function equipementsAttendus()
     {
         return Equipement::query()
@@ -114,10 +107,6 @@ class Inventaire extends Model
             ->when($this->emplacement_id, fn ($q) => $q->whereIn('emplacement_id', $this->emplacement->idsAvecDescendants()));
     }
 
-    /**
-     * Crée, pour CHAQUE commission, une ligne par équipement attendu (même liste pour A et B),
-     * avec la photo du patrimoine à cet instant. Retourne le nombre d'équipements.
-     */
     public function genererLignes(): int
     {
         $maintenant = now();
@@ -141,7 +130,6 @@ class Inventaire extends Model
         return $equipements->count();
     }
 
-    /** Appelée quand une commission termine : si les deux ont fini, on passe au rapprochement. */
     public function verifierFinComptage(): void
     {
         DB::transaction(function () {
@@ -164,11 +152,6 @@ class Inventaire extends Model
         $this->refresh();
     }
 
-    /**
-     * Fige la comparaison A / B, équipement par équipement.
-     * Décisions automatiques : concordant → retrouvé tel que constaté ; introuvable des deux côtés → non retrouvé.
-     * Tout le reste est laissé à la direction.
-     */
     public function genererRapprochement(): void
     {
         $this->rapprochements()->delete();
@@ -222,16 +205,13 @@ class Inventaire extends Model
         }
     }
 
-    /** Équipements pour lesquels les deux commissions ne sont pas d'accord (hors « introuvable des deux côtés »). */
     public function nombreEcarts(): int
     {
         return $this->rapprochements()->whereNotIn('concordance', ['concordant', 'introuvable'])->count();
     }
 
     /**
-     * Tableau « الحصيلة الإجمالية » : colonnes A, B et « après rapprochement » (résultat consolidé :
-     * un bien est retrouvé s'il l'a été par au moins une commission).
-     *
+     * Tableau « الحصيلة الإجمالية »
      * @return array<string, array{a: int, b: int, final: int}>
      */
     public function bilan(): array
@@ -270,10 +250,7 @@ class Inventaire extends Model
     }
 
     /**
-     * Clôture : décision globale (résultat + détail des écarts). Si demandé, les biens constatés à l'identique par les
-     * deux commissions prennent l'emplacement et l'état constatés ; les autres (écarts, non retrouvés) ne sont JAMAIS
-     * modifiés automatiquement (réformé / perdu = décision humaine). Le visa du directeur se fait sur le PV papier.
-     *
+     * Clôture : décision globale 
      * @throws RuntimeException
      */
     public function cloturer(array $data, bool $appliquer): void

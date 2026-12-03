@@ -46,7 +46,6 @@ class CreateInventaire extends CreateRecord
             $this->halt();
         }
 
-        // Le créateur du récolement et les admins ne siègent jamais dans une commission (contrôle côté serveur)
         $interdit = $tous->contains(Auth::id())
             || User::whereIn('id', $tous)->whereHas('roles', fn ($q) => $q->where('name', 'admin'))->exists();
 

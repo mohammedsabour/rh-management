@@ -72,7 +72,6 @@ class RapprochementLigne extends Model
         return $this->decision === null;
     }
 
-    /** Concordance calculée à partir des deux constats. */
     public static function calculerConcordance(bool $aTrouve, ?int $aEmpl, ?string $aEtat, bool $bTrouve, ?int $bEmpl, ?string $bEtat): string
     {
         if (! $aTrouve && ! $bTrouve) {
