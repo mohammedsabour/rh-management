@@ -39,8 +39,9 @@ class RhPanelProvider extends PanelProvider
                 'warning' => Color::Orange,
             ])
             ->navigationGroups([
-                'Ressources Humaines',
+                'Stock',
                 'Ressources Matérielles',
+                'Ressources Humaines',
             ])
             // ->databaseNotifications()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
