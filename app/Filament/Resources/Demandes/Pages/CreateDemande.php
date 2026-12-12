@@ -14,9 +14,11 @@ class CreateDemande extends CreateRecord
 {
     protected static string $resource = DemandeResource::class;
 
+    protected ?string $heading = 'Demande de produits';
+    protected ?string $subheading = "Le stock n'est pas réservé : il baisse à chaque livraison.";
+
     protected static bool $canCreateAnother = false;
 
-    /** Création par Demande::creer() : numérotation, contrôles et lignes dans une transaction. */
     protected function handleRecordCreation(array $data): Model
     {
         try {
