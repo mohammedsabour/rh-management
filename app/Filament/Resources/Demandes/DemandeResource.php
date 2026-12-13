@@ -10,21 +10,17 @@ use App\Filament\Resources\Demandes\RelationManagers\BonsSortieRelationManager;
 use App\Filament\Resources\Demandes\RelationManagers\LignesRelationManager;
 use App\Models\Demande;
 use App\Models\DemandeLigne;
-use App\Models\Produit;
 use App\Models\User;
+use App\Filament\Resources\Demandes\Schemas\DemandeForm;
+use App\Filament\Resources\Demandes\Schemas\DemandeInfolist;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -50,69 +46,19 @@ class DemandeResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'numero';
 
-    public static function nomUtilisateur(?User $u): string
-    {
-        return $u ? trim($u->prenom . ' ' . $u->nom) : '—';
-    }
-
     public static function form(Schema $schema): Schema
     {
-        return $schema->components([
-            Section::make('Demande de produits')
-                ->description("Saisie par le magasinier pour un employé. Le stock n'est pas réservé : il baisse à chaque livraison.")
-                ->columns(2)
-                ->schema([
-                    Select::make('beneficiaire_id')->label('Bénéficiaire (employé)')
-                        ->options(fn () => User::where('is_active', true)->orderBy('nom')->get()
-                            ->mapWithKeys(fn (User $u) => [$u->id => self::nomUtilisateur($u)])->all())
-                        ->searchable()->required(),
-
-                    DatePicker::make('date_demande')->label('Date de la demande')
-                        ->default(now())->required()->native(false)->displayFormat('d/m/Y')->maxDate(now()),
-
-                    Textarea::make('observations')->label('Observations')->rows(2)->columnSpanFull(),
-                ]),
-
-            Section::make('Produits demandés')
-                ->schema([
-                    Repeater::make('lignes')
-                        ->label('')
-                        ->addActionLabel('Ajouter un produit')
-                        ->minItems(1)
-                        ->defaultItems(1)
-                        ->columns(2)
-                        ->schema([
-                            Select::make('produit_id')->label('Produit')
-                                ->options(fn () => Produit::where('actif', true)->orderBy('designation')->get()
-                                    ->mapWithKeys(fn (Produit $p) => [$p->id => $p->designation . ' (stock : ' . $p->stock_actuel . ' ' . $p->unite . ')'])
-                                    ->all())
-                                ->searchable()->required()
-                                ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
-
-                            TextInput::make('quantite')->label('Quantité demandée')
-                                ->numeric()->integer()->minValue(1)->required(),
-                        ]),
-                ]),
-        ]);
+        return DemandeForm::configure($schema);
     }
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->components([
-            Section::make()->columns(3)->schema([
-                TextEntry::make('numero')->label('N°'),
-                TextEntry::make('beneficiaire')->label('Bénéficiaire')
-                    ->state(fn (Demande $r) => self::nomUtilisateur($r->beneficiaire)),
-                TextEntry::make('statut')->label('Statut')->badge()
-                    ->formatStateUsing(fn ($state) => Demande::STATUTS[$state] ?? $state)
-                    ->color(fn ($state) => self::couleurStatut($state)),
-                TextEntry::make('date_demande')->label('Date')->date('d/m/Y'),
-                TextEntry::make('createur')->label('Saisie par')
-                    ->state(fn (Demande $r) => self::nomUtilisateur($r->createur)),
-                TextEntry::make('cloturee_le')->label('Clôturée le')->dateTime('d/m/Y H:i')->placeholder('—'),
-                TextEntry::make('observations')->label('Observations')->placeholder('—')->columnSpanFull(),
-            ]),
-        ]);
+        return DemandeInfolist::configure($schema);
+    }
+
+    public static function nomUtilisateur(?User $u): string
+    {
+        return $u ? trim($u->prenom . ' ' . $u->nom) : '—';
     }
 
     public static function table(Table $table): Table
@@ -138,9 +84,12 @@ class DemandeResource extends Resource
                 SelectFilter::make('statut')->label('Statut')->options(Demande::STATUTS),
             ])
             ->recordActions([
-                ViewAction::make(),
-                self::actionLivrer(),
-                EditAction::make(),
+                ActionGroup::make([
+                    self::actionLivrer(),
+                    self::actionPdf(),
+                    ViewAction::make(),
+                    EditAction::make(),
+                ]),
             ]);
     }
 
@@ -153,6 +102,16 @@ class DemandeResource extends Resource
             'annulee' => 'danger',
             default => 'gray',
         };
+    }
+
+    public static function actionPdf(): Action
+    {
+        return Action::make('pdf')
+            ->label('Imprimer')
+            ->icon(Heroicon::OutlinedPrinter)
+            ->color('info')
+            ->url(fn (Demande $record) => route('stock.demande.pdf', $record))
+            ->openUrlInNewTab();
     }
 
     /** Livraison totale ou partielle : un bon de sortie est créé, le stock baisse au CUMP du moment. */

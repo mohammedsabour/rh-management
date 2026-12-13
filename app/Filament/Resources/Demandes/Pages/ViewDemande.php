@@ -13,6 +13,7 @@ class ViewDemande extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            DemandeResource::actionPdf(),
             DemandeResource::actionLivrer(),
             DemandeResource::actionCloturer(),
             DemandeResource::actionAnnuler(),
