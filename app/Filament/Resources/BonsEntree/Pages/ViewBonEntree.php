@@ -13,6 +13,7 @@ class ViewBonEntree extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            BonEntreeResource::actionPdf(),
             BonEntreeResource::actionValider(),
             BonEntreeResource::actionAnnuler(),
             EditAction::make(),
