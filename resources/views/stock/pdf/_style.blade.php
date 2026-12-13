@@ -12,5 +12,6 @@
     table.infos td { border: none; padding: 1mm 0; font-size: 11pt; text-align: right; }
     table.sig { width: 100%; border-collapse: collapse; margin-top: 14mm; }
     table.sig td { border: none; width: 50%; text-align: center; font-size: 11pt; vertical-align: top; }
+    table.liste tr.groupe td { background: #dcdcdc; font-weight: bold; text-align: right; }
     .cadre { height: 28mm; }
 </style>

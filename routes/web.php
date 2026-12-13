@@ -9,6 +9,7 @@ use App\Http\Controllers\PvCommissionController;
 use App\Http\Controllers\PvFinalController;
 use App\Http\Controllers\PvReformeController;
 use App\Http\Controllers\StockPdfController;
+use App\Http\Controllers\StockRapportController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -32,3 +33,7 @@ Route::middleware('auth')->get('/stock/bons-entree/{bonEntree}/pdf', [StockPdfCo
     ->name('stock.bon-entree.pdf');
 Route::middleware('auth')->get('/stock/demandes/{demande}/pdf', [StockPdfController::class, 'demande'])
     ->name('stock.demande.pdf');
+Route::middleware('auth')->get('/stock/rapports/etat-stock', [StockRapportController::class, 'etat'])
+    ->name('stock.rapport.etat');
+Route::middleware('auth')->get('/stock/rapports/journal', [StockRapportController::class, 'journal'])
+    ->name('stock.rapport.journal');
