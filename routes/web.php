@@ -8,6 +8,7 @@ use App\Http\Controllers\EmployeesAttestationController;
 use App\Http\Controllers\PvCommissionController;
 use App\Http\Controllers\PvFinalController;
 use App\Http\Controllers\PvReformeController;
+use App\Http\Controllers\StockPdfController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -27,3 +28,7 @@ Route::middleware('auth')->get('/recolement/{inventaire}/pv-final', PvFinalContr
     ->name('recolement.pv-final');
 Route::middleware('auth')->get('/reformes/{reforme}/pv', PvReformeController::class)
     ->name('reformes.pv');
+Route::middleware('auth')->get('/stock/bons-entree/{bonEntree}/pdf', [StockPdfController::class, 'bonEntree'])
+    ->name('stock.bon-entree.pdf');
+Route::middleware('auth')->get('/stock/demandes/{demande}/pdf', [StockPdfController::class, 'demande'])
+    ->name('stock.demande.pdf');
