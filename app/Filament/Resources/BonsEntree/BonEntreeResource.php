@@ -13,6 +13,7 @@ use App\Models\BonEntree;
 use App\Support\Format;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -84,11 +85,14 @@ class BonEntreeResource extends Resource
                 SelectFilter::make('type')->label('Type')->options(BonEntree::TYPES),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                self::actionValider(),
-                self::actionAnnuler(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    self::actionPdf(),
+                    ViewAction::make(),
+                    EditAction::make(),
+                    self::actionValider(),
+                    self::actionAnnuler(),
+                    DeleteAction::make(),
+                ]),
             ]);
     }
 
@@ -101,7 +105,16 @@ class BonEntreeResource extends Resource
         };
     }
 
-    /** Valide le bon : stock, CUMP et journal sont mis à jour. */
+    public static function actionPdf(): Action
+    {
+        return Action::make('pdf')
+            ->label(fn (BonEntree $record) => $record->est_brouillon ? 'Aperçu PDF (brouillon)' : 'Imprimer le bon')
+            ->icon(Heroicon::OutlinedPrinter)
+            ->color('info')
+            ->url(fn (BonEntree $record) => route('stock.bon-entree.pdf', $record))
+            ->openUrlInNewTab();
+    }
+
     public static function actionValider(): Action
     {
         return Action::make('valider')
@@ -126,7 +139,6 @@ class BonEntreeResource extends Resource
             });
     }
 
-    /** Annule un bon validé (uniquement si ses entrées sont les derniers mouvements de leurs produits). */
     public static function actionAnnuler(): Action
     {
         return Action::make('annuler')
