@@ -12,6 +12,6 @@ class ListDemandes extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [DemandeResource::actionScanner(), CreateAction::make()];
     }
 }

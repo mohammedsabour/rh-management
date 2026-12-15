@@ -1,4 +1,3 @@
-{{-- En-tête d'un document Stock : image de l'attestation, n° du document et date --}}
 <div style="border-bottom: 0.35mm solid #000; padding-bottom: 1mm; text-align: center;">
     <img src="{{ $entete }}" style="width: {{ $largeur ?? 170 }}mm;">
 </div>

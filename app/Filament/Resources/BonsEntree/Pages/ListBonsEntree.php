@@ -12,6 +12,6 @@ class ListBonsEntree extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [BonEntreeResource::actionScanner(),CreateAction::make()];
     }
 }

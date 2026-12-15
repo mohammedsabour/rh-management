@@ -9,6 +9,7 @@
     @include('stock.pdf._entete', ['numeroDoc' => $numeroDoc, 'dateRedaction' => $dateRedaction])
 
     <h1>سند دخول المخزون</h1>
+    @include('stock.pdf._codebarre', ['image' => $codeBarre, 'valeur' => $bon->barcode_value])
     <h2>مواد استهلاكية — {{ $typeAr }}</h2>
 
     <table class="infos">

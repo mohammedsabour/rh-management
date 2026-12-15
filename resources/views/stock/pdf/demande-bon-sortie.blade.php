@@ -10,7 +10,7 @@
     @include('stock.pdf._entete', ['numeroDoc' => $demande->numero, 'dateRedaction' => $dateDemande])
 
     <h1>طلب مواد استهلاكية</h1>
-    <h2>رقم الطلب: <span dir="ltr">{{ $demande->numero }}</span></h2>
+    @include('stock.pdf._codebarre', ['image' => $codeBarre, 'valeur' => $demande->barcode_value])
 
     <table class="infos">
         <tr>
@@ -47,7 +47,7 @@
     <table class="sig">
         <tr>
             <td>
-                توقيع المستفيد<br>
+                توقيع المعني<br>
                 ({{ $beneficiaire }})
                 <div class="cadre">&nbsp;</div>
             </td>
@@ -62,8 +62,8 @@
         @include('stock.pdf._entete', ['numeroDoc' => $page['bon']->numero, 'dateRedaction' => $page['dateRedaction']])
 
         <h1>سند خروج المخزون</h1>
-        <h2>رقم السند: <span dir="ltr">{{ $page['bon']->numero }}</span>
-            — بناءً على الطلب رقم <span dir="ltr">{{ $demande->numero }}</span></h2>
+        @include('stock.pdf._codebarre', ['image' => $page['codeBarre'], 'valeur' => $page['bon']->barcode_value])
+        <h2>بناءً على الطلب رقم <span dir="ltr">{{ $demande->numero }}</span></h2>
 
         <table class="infos">
             <tr>

@@ -8,10 +8,9 @@ use App\Filament\Resources\BonsEntree\Pages\ListBonsEntree;
 use App\Filament\Resources\BonsEntree\Pages\ViewBonEntree;
 use App\Filament\Resources\BonsEntree\Schemas\BonsEntreeForm;
 use App\Filament\Resources\BonsEntree\Schemas\BonsEntreeInfolist;
-
 use App\Models\BonEntree;
 use App\Support\Format;
-use BackedEnum;
+use App\Support\CodeBarre;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -23,6 +22,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Forms\Components\TextInput;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 use UnitEnum;
+use BackedEnum;
 
 class BonEntreeResource extends Resource
 {
@@ -63,7 +64,10 @@ class BonEntreeResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['lignes', 'createur']))
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('numero')->label('N°')->placeholder('Brouillon')->searchable()->sortable(),
+                TextColumn::make('numero')->label('N°')->placeholder('Brouillon')->sortable()
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($w) => $w
+                        ->where('numero', 'ilike', "%{$search}%")
+                        ->orWhere('barcode_value', 'ilike', '%' . CodeBarre::nettoyer($search) . '%'))),
                 TextColumn::make('type')->label('Type')->badge()
                     ->formatStateUsing(fn ($state) => BonEntree::TYPES[$state] ?? $state)
                     ->color(fn ($state) => $state === 'stock_initial' ? 'info' : 'gray'),
@@ -113,6 +117,32 @@ class BonEntreeResource extends Resource
             ->color('info')
             ->url(fn (BonEntree $record) => route('stock.bon-entree.pdf', $record))
             ->openUrlInNewTab();
+    }
+
+    public static function actionScanner(): Action
+    {
+        return Action::make('scanner')
+            ->label('Scanner')
+            ->icon(Heroicon::OutlinedQrCode)
+            ->color('gray')
+            ->modalHeading("Scanner un bon d'entrée")
+            ->modalDescription('Cliquez dans le champ puis scannez le code-barres du document.')
+            ->modalSubmitActionLabel('Ouvrir')
+            ->schema([
+                TextInput::make('code')->label('Code-barres')->autofocus()->required()
+                    ->placeholder('550e8400-e29b-41d4-a716-446655440000'),
+            ])
+            ->action(function (array $data) {
+                $bon = BonEntree::where('barcode_value', CodeBarre::nettoyer($data['code']))->first();
+
+                if (! $bon || ! Gate::allows('view', $bon)) {
+                    Notification::make()->danger()->title("Aucun bon d'entrée ne correspond à ce code-barres.")->send();
+
+                    return;
+                }
+
+                return redirect(self::getUrl('view', ['record' => $bon]));
+            });
     }
 
     public static function actionValider(): Action

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BonEntree;
 use App\Models\BonSortie;
 use App\Models\Demande;
+use App\Support\CodeBarre;
 use App\Support\Format;
 use App\Support\PvRecolementPdf;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class StockPdfController extends Controller
         return PvRecolementPdf::rendre('stock.pdf.bon-entree', [
             'bon' => $bonEntree,
             'lignes' => $lignes,
+            'codeBarre' => CodeBarre::image($bonEntree->barcode_value),
             'total' => Format::nombre($bonEntree->total),
             'typeAr' => $bonEntree->type === 'stock_initial' ? 'مخزون ابتدائي' : 'استلام',
             'numeroDoc' => $bonEntree->numero ?: '——',
@@ -72,6 +74,7 @@ class StockPdfController extends Controller
             'bon' => $bon,
             'dateRedaction' => PvRecolementPdf::date($bon->date_sortie),
             'annule' => $bon->statut === 'annule',
+            'codeBarre' => CodeBarre::image($bon->barcode_value),
             'total' => Format::nombre($bon->total),
             'lignes' => $bon->lignes->sortBy('id')->values()->map(fn ($l, int $i) => [
                 'n' => str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT),
@@ -89,6 +92,7 @@ class StockPdfController extends Controller
 
         return PvRecolementPdf::rendre('stock.pdf.demande-bon-sortie', [
             'demande' => $demande,
+            'codeBarre' => CodeBarre::image($demande->barcode_value),
             'beneficiaire' => PvRecolementPdf::nomAr($demande->beneficiaire),
             'lignesDemande' => $lignesDemande,
             'pagesBons' => $pagesBons,

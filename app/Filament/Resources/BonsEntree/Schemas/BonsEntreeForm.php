@@ -36,6 +36,7 @@ class BonsEntreeForm
                         Textarea::make('observations')->label('Observations')->rows(2),
 
                         Repeater::make('lignes')
+                            ->disabled(fn (string $operation, ?BonEntree $record) => $operation === 'edit' && $record && $record->statut !== 'brouillon')
                             ->relationship()
                             ->columnSpanFull()
                             ->addActionLabel('Ajouter un produit')

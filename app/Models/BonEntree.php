@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CodeBarre;
 use App\Support\NumeroDocument;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,11 +25,11 @@ class BonEntree extends Model
 
     protected $table = 'bons_entree';
 
-    protected $fillable = ['type', 'date_entree', 'reference_document', 'observations', 'statut', 'cree_par'];
+    protected $fillable = ['type', 'date_entree', 'reference_document', 'observations', 'statut', 'cree_par', 'barcode_value', 'barcode_generated_at'];
 
     protected function casts(): array
     {
-        return ['date_entree' => 'date', 'valide_le' => 'datetime', 'annule_le' => 'datetime'];
+        return ['date_entree' => 'date', 'valide_le' => 'datetime', 'annule_le' => 'datetime', 'barcode_generated_at' => 'datetime'];
     }
 
     public function lignes(): HasMany
@@ -57,11 +58,11 @@ class BonEntree extends Model
     }
 
     /**
-     * Valide le bon : pour chaque ligne, recalcul du CUMP, augmentation du stock et mouvement « entrée ».
+     * Valide le bon
      *
      * @throws RuntimeException
      */
-    public function valider(int $userId): void
+        public function valider(int $userId): void
     {
         DB::transaction(function () use ($userId) {
             $bon = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
@@ -108,14 +109,14 @@ class BonEntree extends Model
                 'statut' => 'valide',
                 'valide_par' => $userId,
                 'valide_le' => now(),
-            ])->save();
+            ] + CodeBarre::nouveau())->save();
         });
 
         $this->refresh();
     }
 
     /**
-     * Annule un bon validé, uniquement si chacune de ses entrées est le dernier mouvement de son produit.
+     * Annule un bon validé
      *
      * @throws RuntimeException
      */
