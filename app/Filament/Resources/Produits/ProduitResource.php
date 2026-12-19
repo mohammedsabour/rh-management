@@ -2,15 +2,21 @@
 
 namespace App\Filament\Resources\Produits;
 
+use App\Filament\DemoIconAlias;
 use App\Filament\Resources\Produits\Pages\CreateProduit;
 use App\Filament\Resources\Produits\Pages\EditProduit;
 use App\Filament\Resources\Produits\Pages\ListProduits;
 use App\Filament\Resources\Produits\Pages\ViewProduit;
 use App\Filament\Resources\Produits\Schemas\ProduitForm;
+use App\Filament\Resources\Produits\Widgets\ProductStats;
 use App\Filament\Resources\Produits\RelationManagers\MouvementsRelationManager;
 use App\Models\Produit;
+use App\Models\BonEntree;
+use App\Filament\Resources\BonsEntree\BonEntreeResource;
 use App\Support\Format;
 use BackedEnum;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -30,18 +36,24 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Filament\Support\Facades\FilamentIcon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 use UnitEnum;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ProduitResource extends Resource
 {
     protected static ?string $model = Produit::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
+    public static function getNavigationIcon(): string | BackedEnum | Htmlable | null
+    {
+        return FilamentIcon::resolve(DemoIconAlias::RESOURCES_SHOP_CATEGORIES_NAVIGATION) ?? Heroicon::OutlinedTag;
+    }
 
     protected static string|UnitEnum|null $navigationGroup = 'Stock';
 
@@ -50,6 +62,13 @@ class ProduitResource extends Resource
     protected static ?string $modelLabel = 'produit';
 
     protected static ?string $recordTitleAttribute = 'designation';
+
+    public static function getWidgets(): array
+    {
+        return [
+            ProductStats::class,
+        ];
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -101,22 +120,64 @@ class ProduitResource extends Resource
             ->defaultSort('designation')
             ->filters([
                 Filter::make('a_reapprovisionner')->label('À réapprovisionner')
-                    ->query(fn (Builder $q) => $q->sousSeuil()),
+                    ->query(fn (Builder $query) => $query->sousSeuil()),
                 SelectFilter::make('categorie_produit_id')->label('Catégorie')
                     ->relationship('categorie', 'nom'),
                 TernaryFilter::make('actif')->label('Actif'),
             ])
             ->recordActions([
                 ActionGroup::make([
+                    self::actionReapprovisionner(),
                     ViewAction::make(),
                     EditAction::make(),
                     self::actionAjuster(),
                     DeleteAction::make(),
                 ]),
-            ]);
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    self::bulkReapprovisionner(),
+                ]),
+            ])
+            ->recordClasses(fn (Produit $record) => match (true) {
+                $record->stock_actuel === 0 && $record->seuil_alerte > 0 => 'ligne-rupture',
+                $record->est_sous_seuil => 'ligne-sous-seuil',
+                default => null,
+            });
+            
     }
 
-    /** Ajustement vers la quantité réellement comptée, avec motif obligatoire. */
+    public static function actionReapprovisionner(): Action
+    {
+        return Action::make('reapprovisionner')
+            ->label('Réapprovisionner')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->color('danger')
+            ->visible(fn (Produit $record) => $record->actif
+                && $record->est_sous_seuil
+                && Gate::allows('create', BonEntree::class))
+            ->url(fn (Produit $record) => BonEntreeResource::getUrl('create', ['produits' => (string) $record->id]));
+    }
+
+    public static function bulkReapprovisionner(): BulkAction
+    {
+        return BulkAction::make('reapprovisionner_selection')
+            ->label("Créer un bon d'entrée")
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->visible(fn () => Gate::allows('create', BonEntree::class))
+            ->action(function (Collection $records, $livewire) {
+                $ids = $records->where('actif', true)->pluck('id');
+
+                if ($ids->isEmpty()) {
+                    Notification::make()->warning()->title('Aucun produit actif dans la sélection')->send();
+
+                    return;
+                }
+
+                $livewire->redirect(BonEntreeResource::getUrl('create', ['produits' => $ids->implode(',')]));
+            });
+    }
+
     public static function actionAjuster(): Action
     {
         return Action::make('ajuster')
