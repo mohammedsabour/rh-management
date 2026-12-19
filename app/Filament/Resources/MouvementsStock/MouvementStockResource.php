@@ -11,6 +11,8 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\Indicator;
+use Illuminate\Support\Carbon;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,17 +64,41 @@ class MouvementStockResource extends Resource
                     ->state(fn (MouvementStock $m) => $m->utilisateur ? trim($m->utilisateur->prenom . ' ' . $m->utilisateur->nom) : '—')
                     ->toggleable(),
             ])
+
             ->filters([
                 SelectFilter::make('type')->label('Type')->options(MouvementStock::TYPES),
                 SelectFilter::make('produit_id')->label('Produit')->relationship('produit', 'designation')->searchable()->preload(),
                 Filter::make('periode')->label('Période')
                     ->schema([
-                        DatePicker::make('du')->label('Du')->native(false),
-                        DatePicker::make('au')->label('Au')->native(false),
+                        DatePicker::make('du')
+                            ->label('Du')
+                            ->minDate(now()->subYears(100))
+                            ->maxDate(now()),
+                        DatePicker::make('au')
+                            ->label('Au')
+                            ->live()
+                            ->minDate(fn (callable $get) => $get('du')
+                                ? \Carbon\Carbon::parse($get('du'))
+                                : null)
+                            ->maxDate(now()),
                     ])
-                    ->query(fn (Builder $q, array $data) => $q
+                    ->query(fn (Builder $query, array $data) => $query
                         ->when($data['du'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                        ->when($data['au'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+                        ->when($data['au'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d)))
+                    ->indicateUsing(function (array $data): array {
+                        $indicateurs = [];
+
+                        if ($data['du'] ?? null) {
+                            $indicateurs[] = Indicator::make('Du ' . Carbon::parse($data['du'])->format('d/m/Y'))
+                                ->removeField('du');
+                        }
+                        if ($data['au'] ?? null) {
+                            $indicateurs[] = Indicator::make('Au ' . Carbon::parse($data['au'])->format('d/m/Y'))
+                                ->removeField('au');
+                        }
+
+                        return $indicateurs;
+                    }),
             ]);
     }
 
