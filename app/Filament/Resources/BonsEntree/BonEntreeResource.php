@@ -8,6 +8,7 @@ use App\Filament\Resources\BonsEntree\Pages\ListBonsEntree;
 use App\Filament\Resources\BonsEntree\Pages\ViewBonEntree;
 use App\Filament\Resources\BonsEntree\Schemas\BonsEntreeForm;
 use App\Filament\Resources\BonsEntree\Schemas\BonsEntreeInfolist;
+use App\Filament\Resources\BonsEntree\Widgets\BonsEntreeStats;
 use App\Models\BonEntree;
 use App\Support\Format;
 use App\Support\CodeBarre;
@@ -56,6 +57,13 @@ class BonEntreeResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return BonsEntreeInfolist::configure($schema);
+    }
+
+    public static function getWidgets(): array
+    {
+        return [
+            BonsEntreeStats::class,
+        ];
     }
 
     public static function table(Table $table): Table

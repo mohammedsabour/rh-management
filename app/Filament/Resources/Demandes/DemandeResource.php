@@ -6,6 +6,7 @@ use App\Filament\Resources\Demandes\Pages\CreateDemande;
 use App\Filament\Resources\Demandes\Pages\EditDemande;
 use App\Filament\Resources\Demandes\Pages\ListDemandes;
 use App\Filament\Resources\Demandes\Pages\ViewDemande;
+use App\Filament\Resources\Demandes\Widgets\DemandesStats;
 use App\Filament\Resources\Demandes\RelationManagers\BonsSortieRelationManager;
 use App\Filament\Resources\Demandes\RelationManagers\LignesRelationManager;
 use App\Models\Demande;
@@ -55,6 +56,13 @@ class DemandeResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return DemandeInfolist::configure($schema);
+    }
+
+    public static function getWidgets(): array
+    {
+        return [
+            DemandesStats::class,
+        ];
     }
 
     public static function nomUtilisateur(?User $u): string

@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\MouvementsStock\Pages;
 
 use App\Filament\Resources\MouvementsStock\MouvementStockResource;
+use Filament\Pages\Concerns\ExposesTableToWidgets;
+use App\Filament\Resources\MouvementsStock\Widgets\MouvementsStats;
 use App\Models\CategorieProduit;
 use App\Models\MouvementStock;
 use App\Models\Produit;
@@ -15,12 +17,10 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Journal des mouvements : deux exports, chacun avec son formulaire (période / filtres).
- * Bouton principal de la fenêtre : PDF (ouvert dans un nouvel onglet). Second bouton : Excel (téléchargement direct).
- */
 class ListMouvementsStock extends ListRecords
 {
+    use ExposesTableToWidgets;
+
     protected static string $resource = MouvementStockResource::class;
 
     protected function getHeaderActions(): array
@@ -29,6 +29,11 @@ class ListMouvementsStock extends ListRecords
             $this->actionExporterJournal(),
             $this->actionEtatStock(),
         ];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [MouvementsStats::class];
     }
 
     /* ---------------------------------- Journal des mouvements ---------------------------------- */
@@ -149,7 +154,6 @@ class ListMouvementsStock extends ListRecords
             });
     }
 
-    /** PDF : nouvel onglet. Excel : téléchargement direct (la page ne change pas, le fichier est un « attachment »). */
     private static function ouvrir($livewire, string $url, bool $telechargement): void
     {
         $url = json_encode($url);
