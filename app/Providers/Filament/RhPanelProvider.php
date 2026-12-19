@@ -28,11 +28,11 @@ class RhPanelProvider extends PanelProvider
             ->default()
             ->id('rh')
             ->topbar(false)
-            ->path('rh')
+            ->path('CAM')
             ->login()
             ->colors([
                 'primary' => Color::Blue,
-                'danger' => Color::Rose,
+                'danger' => Color::Red,
                 'gray' => Color::Gray,
                 'info' => Color::Indigo,
                 'success' => Color::Emerald,
