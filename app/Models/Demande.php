@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use App\Support\CodeBarre;
+
 use RuntimeException;
 
 class Demande extends Model
@@ -19,11 +21,12 @@ class Demande extends Model
         'annulee' => 'Annulée',
     ];
 
-    protected $fillable = ['numero', 'beneficiaire_id', 'cree_par', 'date_demande', 'observations', 'statut', 'cloturee_le'];
+    protected $fillable = ['numero', 'beneficiaire_id', 'cree_par', 'date_demande', 'observations', 'statut', 'cloturee_le',
+        'barcode_value', 'barcode_generated_at'];
 
     protected function casts(): array
     {
-        return ['date_demande' => 'date', 'cloturee_le' => 'datetime'];
+        return ['date_demande' => 'date', 'cloturee_le' => 'datetime', 'barcode_generated_at' => 'datetime'];
     }
 
     public function beneficiaire(): BelongsTo
@@ -54,7 +57,7 @@ class Demande extends Model
     /**
      * Crée une demande non délivrée.
      *
-     * @param  array<int, array{produit_id: int, quantite: int}>  $lignes
+     * @param  array<int
      *
      * @throws RuntimeException
      */
@@ -83,7 +86,7 @@ class Demande extends Model
                 'date_demande' => $date ?? now()->toDateString(),
                 'observations' => $observations,
                 'statut' => 'non_delivree',
-            ]);
+            ] + CodeBarre::nouveau());
 
             foreach ($quantites as $produitId => $quantite) {
                 $demande->lignes()->create(['produit_id' => $produitId, 'quantite_demandee' => $quantite]);
@@ -94,9 +97,48 @@ class Demande extends Model
     }
 
     /**
-     * Livraison (totale ou partielle) 
+     * Modifie une demande qui n'a encore fait l'objet d'aucune livraison (ni bon, même annulé).
      *
-     * @param  array<int, int>  $quantites  [demande_ligne_id => quantité à livrer maintenant]
+     * @param  array<string, mixed>  $donnees  beneficiaire_id, date_demande, observations
+     * @param  array<int, array{produit_id: int, quantite: int}>  $lignes
+     *
+     * @throws RuntimeException
+     */
+    public function modifier(array $donnees, array $lignes): void
+    {
+        $quantites = collect($lignes)->groupBy('produit_id')->map(fn ($g) => (int) $g->sum('quantite'));
+
+        if ($quantites->isEmpty() || $quantites->contains(fn (int $q) => $q <= 0)) {
+            throw new RuntimeException('La demande doit contenir au moins un produit, avec des quantités strictement positives.');
+        }
+
+        DB::transaction(function () use ($donnees, $quantites) {
+            $demande = self::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($demande->statut !== 'non_delivree' || $demande->bonsSortie()->exists()) {
+                throw new RuntimeException("Une demande qui a déjà donné lieu à une livraison n'est plus modifiable.");
+            }
+
+            if (Produit::whereIn('id', $quantites->keys())->where('actif', true)->count() !== $quantites->count()) {
+                throw new RuntimeException('Un des produits est introuvable ou désactivé.');
+            }
+
+            $demande->update(collect($donnees)->only(['beneficiaire_id', 'date_demande', 'observations'])->all());
+
+            $demande->lignes()->delete();
+
+            foreach ($quantites as $produitId => $quantite) {
+                $demande->lignes()->create(['produit_id' => $produitId, 'quantite_demandee' => $quantite]);
+            }
+        });
+
+        $this->refresh();
+    }
+
+    /**
+     * Livraison (totale ou partielle)
+     *
+     * @param  array<int, int>  $quantites
      *
      * @throws RuntimeException
      */
@@ -133,7 +175,7 @@ class Demande extends Model
                 'date_sortie' => $date ?? now()->toDateString(),
                 'statut' => 'valide',
                 'livre_par' => $userId,
-            ]);
+            ] + CodeBarre::nouveau());
 
             foreach ($aLivrer as $ligneId => $quantite) {
                 $ligne = $lignes[$ligneId];
@@ -143,7 +185,7 @@ class Demande extends Model
                     'demande_ligne_id' => $ligne->id,
                     'produit_id' => $produit->id,
                     'quantite' => $quantite,
-                    'cout_unitaire' => $produit->cump,
+                    'cout_unitaire' => $produit->cump,        // CUMP figé
                 ]);
 
                 $produit->sortir($quantite, $ligneBon, $userId, "Bon de sortie {$bon->numero} — demande {$demande->numero}");

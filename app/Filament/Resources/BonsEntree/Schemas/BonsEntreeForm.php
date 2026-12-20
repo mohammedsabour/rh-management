@@ -36,16 +36,17 @@ class BonsEntreeForm
                         Textarea::make('observations')->label('Observations')->rows(2),
 
                         Repeater::make('lignes')
+                            ->disabled(fn (string $operation, ?BonEntree $record) => $operation === 'edit' && $record && $record->statut !== 'brouillon')
                             ->relationship()
                             ->columnSpanFull()
                             ->addActionLabel('Ajouter un produit')
                             ->minItems(1)
-                            ->defaultItems(1)
+                            ->default(fn () => self::lignesInitiales())
                             ->columns(3)
                             ->schema([
                                 Select::make('produit_id')->label('Produit')
                                     ->options(fn () => Produit::where('actif', true)->orderBy('designation')->get()
-                                        ->mapWithKeys(fn (Produit $p) => [$p->id => $p->code . ' — ' . $p->designation . ' (' . $p->unite . ')'])
+                                        ->mapWithKeys(fn (Produit $p) => [$p->id => $p->designation . ' (stock : ' . $p->stock_actuel . ' ' . $p->unite . ')'])
                                         ->all())
                                     ->searchable()->required()
                                     ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
@@ -64,5 +65,25 @@ class BonsEntreeForm
                             ->itemNumbers(),
                     ]),
             ]);
+    }
+
+    public static function lignesInitiales(): array
+    {
+        $ids = collect(explode(',', (string) request()->query('produits')))
+            ->map(fn ($i) => (int) $i)->filter()->unique()->values();
+
+        $produits = $ids->isEmpty()
+            ? collect()
+            : Produit::query()->whereIn('id', $ids)->where('actif', true)->orderBy('designation')->get();
+
+        if ($produits->isEmpty()) {
+            return [[]];
+        }
+
+        return $produits->map(fn (Produit $p) => [
+            'produit_id' => $p->id,
+            'quantite' => null,
+            'prix_unitaire' => round((float) $p->cump, 2),
+        ])->all();
     }
 }

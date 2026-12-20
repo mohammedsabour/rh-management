@@ -17,11 +17,11 @@ class BonSortie extends Model
 
     protected $table = 'bons_sortie';
 
-    protected $fillable = ['numero', 'demande_id', 'date_sortie', 'statut', 'livre_par'];
+    protected $fillable = ['numero', 'demande_id', 'date_sortie', 'statut', 'livre_par', 'barcode_value', 'barcode_generated_at'];
 
     protected function casts(): array
     {
-        return ['date_sortie' => 'date', 'annule_le' => 'datetime'];
+        return ['date_sortie' => 'date', 'annule_le' => 'datetime', 'barcode_generated_at' => 'datetime'];
     }
 
     public function demande(): BelongsTo

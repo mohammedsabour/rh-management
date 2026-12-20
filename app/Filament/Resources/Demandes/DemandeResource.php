@@ -6,11 +6,13 @@ use App\Filament\Resources\Demandes\Pages\CreateDemande;
 use App\Filament\Resources\Demandes\Pages\EditDemande;
 use App\Filament\Resources\Demandes\Pages\ListDemandes;
 use App\Filament\Resources\Demandes\Pages\ViewDemande;
+use App\Filament\Resources\Demandes\Widgets\DemandesStats;
 use App\Filament\Resources\Demandes\RelationManagers\BonsSortieRelationManager;
 use App\Filament\Resources\Demandes\RelationManagers\LignesRelationManager;
 use App\Models\Demande;
 use App\Models\DemandeLigne;
 use App\Models\User;
+use App\Support\CodeBarre;
 use App\Filament\Resources\Demandes\Schemas\DemandeForm;
 use App\Filament\Resources\Demandes\Schemas\DemandeInfolist;
 use BackedEnum;
@@ -56,6 +58,13 @@ class DemandeResource extends Resource
         return DemandeInfolist::configure($schema);
     }
 
+    public static function getWidgets(): array
+    {
+        return [
+            DemandesStats::class,
+        ];
+    }
+
     public static function nomUtilisateur(?User $u): string
     {
         return $u ? trim($u->prenom . ' ' . $u->nom) : '—';
@@ -67,11 +76,21 @@ class DemandeResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['beneficiaire', 'createur']))
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('numero')->label('N°')->searchable()->sortable(),
+                TextColumn::make('numero')->label('N°')->sortable()
+                    ->searchable(query: function (Builder $query, string $search) {
+                        $code = CodeBarre::nettoyer($search);
+
+                        return $query->where(fn ($w) => $w
+                            ->where('numero', 'ilike', "%{$search}%")
+                            ->orWhere('barcode_value', 'ilike', "%{$code}%")
+                            ->orWhereHas('bonsSortie', fn ($b) => $b
+                                ->where('numero', 'ilike', "%{$search}%")
+                                ->orWhere('barcode_value', 'ilike', "%{$code}%")));
+                    }),
                 TextColumn::make('beneficiaire')->label('Bénéficiaire')
                     ->state(fn (Demande $r) => self::nomUtilisateur($r->beneficiaire))
-                    ->searchable(query: fn (Builder $q, string $s) => $q->whereHas('beneficiaire',
-                        fn ($b) => $b->where('nom', 'ilike', "%{$s}%")->orWhere('prenom', 'ilike', "%{$s}%"))),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('beneficiaire',
+                        fn ($b) => $b->where('nom', 'ilike', "%{$search}%")->orWhere('prenom', 'ilike', "%{$search}%"))),
                 TextColumn::make('date_demande')->label('Date')->date('d/m/Y')->sortable(),
                 TextColumn::make('lignes_count')->label('Produits')->counts('lignes'),
                 TextColumn::make('statut')->label('Statut')->badge()
@@ -112,6 +131,35 @@ class DemandeResource extends Resource
             ->color('info')
             ->url(fn (Demande $record) => route('stock.demande.pdf', $record))
             ->openUrlInNewTab();
+    }
+
+    public static function actionScanner(): Action
+    {
+        return Action::make('scanner')
+            ->label('Scanner')
+            ->icon(Heroicon::OutlinedQrCode)
+            ->color('gray')
+            ->modalHeading('Scanner un document')
+            ->modalDescription("Cliquez dans le champ puis scannez le code-barres de la demande ou du bon de sortie.")
+            ->modalSubmitActionLabel('Ouvrir')
+            ->schema([
+                TextInput::make('code')->label('Code-barres')->autofocus()->required()
+                    ->placeholder('550e8400-e29b-41d4-a716-446655440000'),
+            ])
+            ->action(function (array $data) {
+                $code = CodeBarre::nettoyer($data['code']);
+
+                $demande = Demande::where('barcode_value', $code)->first()
+                    ?? Demande::whereHas('bonsSortie', fn ($b) => $b->where('barcode_value', $code))->first();
+
+                if (! $demande || ! Gate::allows('view', $demande)) {
+                    Notification::make()->danger()->title('Aucune demande ne correspond à ce code-barres.')->send();
+
+                    return;
+                }
+
+                return redirect(self::getUrl('view', ['record' => $demande]));
+            });
     }
 
     /** Livraison totale ou partielle : un bon de sortie est créé, le stock baisse au CUMP du moment. */

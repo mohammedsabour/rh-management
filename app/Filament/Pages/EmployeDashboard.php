@@ -12,10 +12,11 @@ class EmployeDashboard extends BaseDashboard
 {
     use HasPageShield;
 
-    protected static string $routePath = 'Employe-Dashboard';
+    protected static string $routePath = 'EmployeDashboard';
 
-    protected static ?string $title = 'Dashboard';
-    
+    protected static ?string $title = 'Mon espace professionnel';
+
+    protected static ?string $navigationLabel = 'Dashboard';
     protected static ?int $navigationSort = 1;
 
     public function getWidgets(): array
