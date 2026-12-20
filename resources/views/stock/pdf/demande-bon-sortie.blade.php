@@ -46,12 +46,12 @@
 
     <table class="sig">
         <tr>
+            <td>&nbsp;</td>
             <td>
                 توقيع المعني<br>
                 ({{ $beneficiaire }})
                 <div class="cadre">&nbsp;</div>
             </td>
-            <td>&nbsp;</td>
         </tr>
     </table>
 
@@ -103,12 +103,12 @@
 
         <table class="sig">
             <tr>
+                <td>&nbsp;</td>
                 <td>
                     المسؤول<br>
                     (الاسم واللقب والتوقيع)
                     <div class="cadre">&nbsp;</div>
                 </td>
-                <td>&nbsp;</td>
             </tr>
         </table>
     @endforeach

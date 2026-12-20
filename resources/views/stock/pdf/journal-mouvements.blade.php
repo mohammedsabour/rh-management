@@ -95,12 +95,12 @@
 
     <table class="sig">
         <tr>
+            <td>&nbsp;</td>
             <td>
                 المسؤول<br>
                 (الاسم واللقب والتوقيع)
                 <div class="cadre">&nbsp;</div>
             </td>
-            <td>&nbsp;</td>
         </tr>
     </table>
 </body>
