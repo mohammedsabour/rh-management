@@ -16,7 +16,7 @@ class ListBonsEntree extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [BonEntreeResource::actionScanner(),CreateAction::make()->label('Ajouter un bon')->icon('heroicon-o-document-arrow-up')];
+        return [BonEntreeResource::actionScanner(),CreateAction::make()->label('Nouvelle entrée')->icon('heroicon-o-document-arrow-up')];
     }
 
     protected function getHeaderWidgets(): array
