@@ -28,7 +28,10 @@ class ProduitForm
                         ->createOptionModalHeading('Nouvelle catégorie'),
 
                 TextInput::make('unite')->label('Unité')->required()->maxLength(30)
-                        ->placeholder('ramette, boîte, pièce…'),
+                        ->placeholder('ramette, boîte, pièce…')
+                         ->extraInputAttributes([
+                                'oninput' => "this.value = this.value.replace(/[0-9]/g, '')",
+                        ]),
 
                 TextInput::make('seuil_alerte')->label("Seuil d'alerte")
                         ->helperText('Le produit est signalé « à réapprovisionner » quand le stock atteint ce seuil (0 = pas d\'alerte).')
