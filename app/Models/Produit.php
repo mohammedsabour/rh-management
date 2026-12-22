@@ -43,13 +43,12 @@ class Produit extends Model
 
     public function getEstSousSeuilAttribute(): bool
     {
-        return $this->seuil_alerte > 0 && $this->stock_actuel <= $this->seuil_alerte;
+        return $this->actif && $this->stock_actuel <= $this->seuil_alerte;
     }
 
-    /** Produits à réapprovisionner. */
     public function scopeSousSeuil(Builder $query): Builder
     {
-        return $query->where('seuil_alerte', '>', 0)->whereColumn('stock_actuel', '<=', 'seuil_alerte');
+        return $query->where('actif', true)->whereColumn('stock_actuel', '<=', 'seuil_alerte');
     }
 
     /**
