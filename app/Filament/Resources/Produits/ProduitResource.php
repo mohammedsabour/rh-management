@@ -140,7 +140,7 @@ class ProduitResource extends Resource
                 ]),
             ])
             ->recordClasses(fn (Produit $record) => match (true) {
-                $record->stock_actuel === 0 => 'ligne-rupture',
+                $record->actif && $record->stock_actuel === 0 => 'ligne-rupture',
                 $record->est_sous_seuil => 'ligne-sous-seuil',
                 default => null,
             });
