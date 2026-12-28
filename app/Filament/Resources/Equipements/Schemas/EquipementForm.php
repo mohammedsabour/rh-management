@@ -90,6 +90,17 @@ class EquipementForm
                                 ])
                                 ->createOptionModalHeading('Nouvelle catégorie')
                                 ->helperText(fn (string $operation) => $operation === 'edit' ? "Non modifiable après l'ajout" : null),
+                            
+                            Select::make('nature')
+                                ->label('Nature')
+                                ->options(Equipement::NATURES)
+                                ->default('publique')
+                                ->required()
+                                ->native(false)
+                                ->helperText('Publique : affecté aux employés. Location : loué à des organismes externes. Non modifiable après la création.')
+                                ->disabled(fn (string $operation) => $operation === 'edit' && ! config('inventaire.nature_modifiable'))
+                                ->dehydrated(fn (string $operation) => $operation === 'create' || config('inventaire.nature_modifiable')),
+
                             TextInput::make('marque')
                                 ->label('Marque')
                                 ->placeholder('Ex. Dell, HP, Homely, etc.')

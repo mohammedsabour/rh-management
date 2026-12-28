@@ -72,4 +72,13 @@ class EquipementPolicy
         return $authUser->can('Reorder:Equipement');
     }
 
+    public function affecter(AuthUser $authUser, ?Equipement $equipement = null): bool
+    {
+        return $authUser->can('Affecter:Equipement');
+    }
+
+    public function louer(AuthUser $authUser, ?Equipement $equipement = null): bool
+    {
+        return $authUser->can('Louer:Equipement');
+    }
 }

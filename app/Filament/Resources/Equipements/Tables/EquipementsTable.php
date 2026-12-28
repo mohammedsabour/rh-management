@@ -8,6 +8,8 @@ use App\Models\Emplacement;
 use App\Models\Equipement;
 use App\Models\Reforme;
 use App\Models\User;
+use App\Models\Location;
+use App\Filament\Resources\Locations\LocationResource;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Schemas\Components\Utilities\Get;
@@ -32,6 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 
 class EquipementsTable
@@ -66,6 +69,11 @@ class EquipementsTable
                     ->sortable()
                     ->wrap(),
 
+                TextColumn::make('nature')->label('Nature')->badge()
+                    ->formatStateUsing(fn (string $state) => Equipement::NATURES[$state] ?? $state)
+                    ->color(fn (string $state) => $state === 'location' ? 'warning' : 'gray')
+                    ->toggleable(),
+
                 TextColumn::make('categorie.nom')
                     ->label('Catégorie')
                     ->sortable(),
@@ -89,6 +97,7 @@ class EquipementsTable
                     ->color(fn (string $state) => match ($state) {
                         'en_stock' => 'info',
                         'affecte' => 'success',
+                        'loue' => 'warning',
                         'en_maintenance' => 'warning',
                         'perdu' => 'danger',
                         default => 'gray',
@@ -98,9 +107,14 @@ class EquipementsTable
                     ->label('Détenteur')
                     ->state(function (Equipement $record) {
                         $affectation = $record->affectationEnCours;
- 
+
                         if (! $affectation) {
                             return null;
+                        }
+
+                        if ($record->statut === 'loue') {
+                            $l = $record->ligneLocationEnCours?->location?->locataire;
+                            return $l ? $l->nom_complet . ' — ' . $l->organisme : null;
                         }
  
                         return $affectation->employe
@@ -124,6 +138,10 @@ class EquipementsTable
                 SelectFilter::make('categorie_id')
                     ->label('Catégorie')
                     ->relationship('categorie', 'nom'),
+                    
+                SelectFilter::make('nature')
+                    ->label('Nature')
+                    ->options(Equipement::NATURES),
  
                 SelectFilter::make('statut')
                     ->label('Statut')
@@ -141,6 +159,7 @@ class EquipementsTable
                 ActionGroup::make([
                     self::actionAffecter(),
                     self::actionRestituer(),
+                    self::actionLouer(),
                     self::actionReformer(),
                     Action::make('etiquette')
                         ->label('Étiquette')
@@ -162,6 +181,26 @@ class EquipementsTable
                         ->openUrlInNewTab()
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
+                    self::bulkLouer(),
+
+                    BulkAction::make('definir_nature')
+                        ->label('Définir la nature')
+                        ->icon(Heroicon::OutlinedTag)
+                        ->visible(fn () => config('inventaire.nature_modifiable') && auth()->user()?->hasRole('admin'))
+                        ->schema([Select::make('nature')->label('Nature')->options(Equipement::NATURES)->required()])
+                        ->requiresConfirmation()
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function (Collection $records, array $data) {
+                            $modifies = 0;
+                            foreach ($records->where('statut', 'en_stock') as $e) {
+                                $e->update(['nature' => $data['nature']]);
+                                $modifies++;
+                            }
+                            Notification::make()->success()
+                                ->title("{$modifies} équipement(s) mis à jour")
+                                ->body($records->count() > $modifies ? ($records->count() - $modifies) . ' ignoré(s) : non disponibles.' : null)
+                                ->send();
+                        }),
                 ]),
             ]);
     }
@@ -172,7 +211,9 @@ class EquipementsTable
             ->label('Affecter')
             ->icon(Heroicon::OutlinedUserPlus)
             ->color('success')
-            ->visible(fn (Equipement $record) => in_array($record->statut, ['en_stock', 'affecte'], true))
+            ->visible(fn (Equipement $record) => $record->nature === 'publique'
+                && in_array($record->statut, ['en_stock', 'affecte'], true)
+                && Gate::allows('affecter', $record))
             ->modalHeading(fn (Equipement $record) => 'Affecter « ' . $record->designation . ' »')
             ->modalSubmitActionLabel('Affecter')
             ->schema([
@@ -269,7 +310,7 @@ class EquipementsTable
             ->label('Restituer')
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->color('warning')
-            ->visible(fn (Equipement $record) => $record->statut === 'affecte')
+            ->visible(fn (Equipement $record) => $record->statut === 'affecte' && Gate::allows('affecter', $record))
             ->modalHeading(fn (Equipement $record) => 'Restituer « ' . $record->designation . ' »')
             ->modalSubmitActionLabel('Restituer')
             ->schema([
@@ -298,6 +339,18 @@ class EquipementsTable
  
                 Notification::make()->success()->title('Équipement restitué')->send();
             });
+    }
+
+    public static function actionLouer(): Action
+    {
+        return Action::make('louer')
+            ->label('À louer')
+            ->icon(Heroicon::OutlinedTruck)
+            ->color('warning')
+            ->visible(fn (Equipement $record) => $record->nature === 'location'
+                && $record->statut === 'en_stock'
+                && Gate::allows('louer', $record))
+            ->url(fn (Equipement $record) => LocationResource::getUrl('create', ['equipements' => (string) $record->id]));
     }
 
     public static function actionsStatut(): array
@@ -389,6 +442,34 @@ class EquipementsTable
                 });
 
                 Notification::make()->success()->title('Statut mis à jour : ' . Equipement::STATUTS[$vers])->send();
+            });
+    }
+
+    public static function bulkLouer(): BulkAction
+    {
+        return BulkAction::make('louer_selection')
+            ->label('Créer une location')
+            ->icon(Heroicon::OutlinedTruck)
+            ->visible(fn () => Gate::allows('louer', Equipement::class))
+            ->action(function (Collection $records, $livewire) {
+                $louables = $records->filter(fn (Equipement $e) => $e->nature === 'location' && $e->statut === 'en_stock');
+
+                if ($louables->isEmpty()) {
+                    Notification::make()->warning()
+                        ->title('Aucun équipement louable dans la sélection')
+                        ->body('Seuls les équipements de nature « location » en stock peuvent être loués.')
+                        ->send();
+
+                    return;
+                }
+
+                if ($louables->count() < $records->count()) {
+                    Notification::make()->warning()
+                        ->title(($records->count() - $louables->count()) . ' équipement(s) ignoré(s) (non louables ou indisponibles)')
+                        ->send();
+                }
+
+                $livewire->redirect(LocationResource::getUrl('create', ['equipements' => $louables->pluck('id')->implode(',')]));
             });
     }
 }

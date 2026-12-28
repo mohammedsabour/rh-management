@@ -39,6 +39,7 @@ class RhPanelProvider extends PanelProvider
                 'warning' => Color::Orange,
             ])
             ->navigationGroups([
+                'Location',
                 'Stock',
                 'Ressources Matérielles',
                 'Ressources Humaines',
