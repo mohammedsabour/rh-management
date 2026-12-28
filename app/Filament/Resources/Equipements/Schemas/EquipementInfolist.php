@@ -37,6 +37,9 @@ class EquipementInfolist
  
             TextEntry::make('categorie.nom')
                 ->label('Catégorie'),
+            
+            TextEntry::make('nature')
+                ->label('Nature'),
  
             TextEntry::make('categorie.numero_compte')
                 ->label('N° de compte')

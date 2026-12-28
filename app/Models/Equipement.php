@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use LogicException;
 
 class Equipement extends Model
 {
@@ -22,19 +23,26 @@ class Equipement extends Model
 
     public const STATUTS = [
         'en_stock'       => 'En stock',
+        'loue'           => 'Loué',
         'affecte'        => 'Affecté',
         'en_maintenance' => 'En maintenance',
         'reforme'        => 'Réformé',
         'perdu'          => 'Perdu',
     ];
 
+    public const NATURES = [
+        'publique' => 'Publique (affectation)',
+        'location' => 'Location',
+    ];
+
     protected $attributes = [
         'etat' => 'neuf',
         'statut' => 'en_stock',
+        'nature' => 'publique',
     ];
 
     protected $fillable = [
-        'numero_inventaire', 'designation', 'categorie_id',
+        'numero_inventaire', 'designation', 'categorie_id', 'nature',
         'marque', 'modele', 'numero_serie',
         'etat', 'statut', 'emplacement_id',
         'date_acquisition', 'prix_acquisition', 'reference_facture', 'date_fin_garantie',
@@ -57,7 +65,21 @@ class Equipement extends Model
             $equipement->code_barre = sprintf('%s-%d-%06d', $prefixe, now()->year, $equipement->id);
             $equipement->saveQuietly();
         });
+
+        static::updating(function (self $equipement) {
+            if (! $equipement->isDirty('nature')) {
+                return;
+            }
+
+            if (config('inventaire.nature_modifiable') && $equipement->getOriginal('statut') === 'en_stock') {
+                return;
+            }
+
+            throw new LogicException("La nature d'un équipement ne peut pas être modifiée après sa création.");
+        });
     }
+
+    
 
     /* ---------- Relations ---------- */
 
@@ -86,6 +108,18 @@ class Equipement extends Model
         return $this->hasMany(LigneInventaire::class);
     }
 
+    public function lignesLocation(): HasMany
+    {
+        return $this->hasMany(LocationLigne::class);
+    }
+
+    public function ligneLocationEnCours(): HasOne
+    {
+        return $this->hasOne(LocationLigne::class)
+            ->whereHas('location', fn (Builder $q) => $q->where('statut', 'en_cours'))
+            ->latestOfMany();
+    }
+    
     /* ---------- Scopes ---------- */
 
     public function scopeStatut(Builder $query, string $statut): Builder
@@ -96,6 +130,16 @@ class Equipement extends Model
     public function scopeDisponibles(Builder $query): Builder
     {
         return $query->where('statut', 'en_stock');
+    }
+
+    public function scopeLouables(Builder $query): Builder
+    {
+        return $query->where('nature', 'location')->where('statut', 'en_stock');
+    }
+
+    public function scopeNature(Builder $query, string $nature): Builder
+    {
+        return $query->where('nature', $nature);
     }
 
     /* ---------- Utilitaires ---------- */
